@@ -182,11 +182,25 @@
   .member-name {
     font-size: 1.15rem;
     font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .entry-count-badge {
+    font-size: 0.72rem;
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: bold;
   }
 
   .member-org {
     font-size: 0.8rem;
     color: var(--text-muted);
+    margin-top: 2px;
   }
 
   .timer-display {
@@ -221,8 +235,14 @@
 
   .card-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
+    align-items: center;
     gap: 8px;
+  }
+
+  .entry-time-tag {
+    font-size: 0.8rem;
+    color: var(--text-muted);
   }
 
   .btn-exit {
@@ -234,6 +254,98 @@
     font-size: 0.85rem;
     font-weight: bold;
     cursor: pointer;
+  }
+
+  /* History Log Section */
+  .history-section {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .history-controls {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-mini {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .btn-mini.danger-text {
+    color: #fca5a5;
+  }
+
+  .summary-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .summary-chip {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    color: #e2e8f0;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history-item {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+
+  .history-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .history-member {
+    font-weight: bold;
+    color: var(--text-main);
+  }
+
+  .history-badge {
+    font-size: 0.72rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: rgba(16, 185, 129, 0.15);
+    color: var(--accent-green);
+    font-weight: bold;
+  }
+  .history-badge.active-now {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+  }
+
+  .history-meta {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .history-times {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Writer Form */
@@ -344,6 +456,23 @@
       <!-- 動的にカードが追加されます -->
     </div>
 
+    <!-- 入退出履歴ログ（報告・回数確認用） -->
+    <div class="history-section">
+      <div class="section-title">
+        <span>📋 入退出記録（延べ <span id="historyCount">0</span>回）</span>
+        <div class="history-controls">
+          <button class="btn-mini" onclick="copyReportText()">📄 報告用コピー</button>
+          <button class="btn-mini danger-text" onclick="clearHistory()">履歴クリア</button>
+        </div>
+      </div>
+
+      <!-- 隊員ごとの入室回数サマリー -->
+      <div id="memberSummaryChips" class="summary-chips"></div>
+
+      <!-- 時系列の入退出記録リスト -->
+      <div id="historyList" class="history-list"></div>
+    </div>
+
     <div class="sim-bar">
       <button class="btn-sim" onclick="simulateTagTouch()">🛠 テスト用：ダミー隊員タグをタッチ</button>
     </div>
@@ -363,7 +492,14 @@
       </div>
       <div class="form-group">
         <label>小隊名</label>
-        <input type="text" id="w_platoon" placeholder="例：特別高度救助隊" value="特別高度救助隊">
+        <select id="w_platoon">
+          <option value="特別高度救助隊" selected>特別高度救助隊</option>
+          <option value="高度救助隊">高度救助隊</option>
+          <option value="特別救助隊">特別救助隊</option>
+          <option value="救助隊">救助隊</option>
+          <option value="消防隊（化学）">消防隊（化学）</option>
+          <option value="消防隊（水槽）">消防隊（水槽）</option>
+        </select>
       </div>
     </div>
 
@@ -409,6 +545,7 @@
 <script>
   const ALARM_PRESSURE = 5.5; // 残圧警報作動圧 (MPa)
   let activeMembers = JSON.parse(localStorage.getItem('scba_active_members') || '[]');
+  let entryLogs = JSON.parse(localStorage.getItem('scba_entry_logs') || '[]');
   let ndefReader = null;
   let isScanning = false;
 
@@ -416,7 +553,7 @@
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('w_url').value = window.location.href.split('?')[0];
     updateCalcPreview();
-    renderActiveList();
+    renderAll();
     checkNfcSupport();
 
     // タイマー更新ループ (1秒ごと)
@@ -466,6 +603,29 @@
       有効空気量（警報5.5MPaまで）：<strong>${res.usableAirLiters} L</strong><br>
       警報作動までの限界時間：<strong>約 ${res.maxMinutes} 分</strong>（退出目安：${res.safeMinutes} 分）
     `;
+  }
+
+  // 時刻フォーマット (HH:MM:SS)
+  function formatClock(timestamp) {
+    if (!timestamp) return '--:--:--';
+    const d = new Date(timestamp);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  // 活動時間フォーマット (〇分〇〇秒)
+  function formatDuration(startMs, endMs) {
+    const totalSec = Math.max(0, Math.floor((endMs - startMs) / 1000));
+    const min = Math.floor(totalSec / 60);
+    const sec = String(totalSec % 60).padStart(2, '0');
+    return `${min}分${sec}秒`;
+  }
+
+  // 隊員の累計入室回数を取得
+  function getMemberEntryCount(name, platoon) {
+    return entryLogs.filter(log => log.name === name && log.platoon === platoon).length;
   }
 
   // NFC読み取り開始
@@ -519,39 +679,82 @@
   // 入室・退出のトグル処理
   function handleMemberToggle(data) {
     const status = document.getElementById('scanStatus');
+    const now = Date.now();
     const existingIndex = activeMembers.findIndex(m => m.name === data.name && m.platoon === data.platoon);
 
     if (existingIndex >= 0) {
       // すでに活動中なら「退出」処理
       const removed = activeMembers.splice(existingIndex, 1)[0];
+      completeLogExit(removed, now);
       saveAndRender();
-      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 【退出完了】 ${removed.name} 隊員</span>`;
+      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 【退出完了】 ${removed.name} 隊員（${formatClock(removed.entryTime)} → ${formatClock(now)}）</span>`;
       playBeep(600, 150);
     } else {
       // 未入室なら「入室」処理
       const limits = calculateLimits(data.vol, data.press, data.rate);
+      const logId = 'log_' + now + '_' + Math.random().toString(36).slice(2, 7);
+      const nthEntry = getMemberEntryCount(data.name, data.platoon) + 1;
+
       const newEntry = {
         ...data,
-        entryTime: Date.now(),
+        logId: logId,
+        entryTime: now,
+        nthEntry: nthEntry,
         maxMinutes: limits.maxMinutes,
         safeMinutes: limits.safeMinutes
       };
       activeMembers.unshift(newEntry);
+
+      // 履歴ログにも入室記録を追加
+      entryLogs.unshift({
+        logId: logId,
+        name: data.name,
+        dept: data.dept || '',
+        platoon: data.platoon || '',
+        vol: data.vol,
+        press: data.press,
+        rate: data.rate,
+        nthEntry: nthEntry,
+        entryTime: now,
+        exitTime: null
+      });
+
       saveAndRender();
-      status.innerHTML = `<span style="color:#3b82f6;font-weight:bold;">🔥 【入室登録】 ${data.name} 隊員（限界 ${limits.maxMinutes}分）</span>`;
+      status.innerHTML = `<span style="color:#3b82f6;font-weight:bold;">🔥 【入室登録】 ${data.name} 隊員（${nthEntry}回目 / 入室 ${formatClock(now)}）</span>`;
       playBeep(880, 200);
     }
   }
 
+  function completeLogExit(memberObj, exitTimestamp) {
+    let targetLog = null;
+    if (memberObj.logId) {
+      targetLog = entryLogs.find(l => l.logId === memberObj.logId);
+    }
+    if (!targetLog) {
+      targetLog = entryLogs.find(l => l.name === memberObj.name && l.platoon === memberObj.platoon && l.exitTime === null);
+    }
+    if (targetLog) {
+      targetLog.exitTime = exitTimestamp;
+    }
+  }
+
   function manualExit(index) {
+    const now = Date.now();
     const removed = activeMembers.splice(index, 1)[0];
+    completeLogExit(removed, now);
     saveAndRender();
-    document.getElementById('scanStatus').textContent = `手動退出: ${removed.name} 隊員`;
+    document.getElementById('scanStatus').textContent = `手動退出: ${removed.name} 隊員（${formatClock(now)} 退出）`;
   }
 
   function saveAndRender() {
     localStorage.setItem('scba_active_members', JSON.stringify(activeMembers));
+    localStorage.setItem('scba_entry_logs', JSON.stringify(entryLogs));
+    renderAll();
+  }
+
+  function renderAll() {
     renderActiveList();
+    renderHistoryList();
   }
 
   function renderActiveList() {
@@ -559,7 +762,7 @@
     document.getElementById('activeCount').textContent = activeMembers.length;
 
     if (activeMembers.length === 0) {
-      listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px 0;">現在活動中の隊員はいません</div>';
+      listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 0;">現在活動中の隊員はいません</div>';
       return;
     }
 
@@ -569,6 +772,7 @@
       const elapsedMin = Math.floor(elapsedSec / 60);
       const secPart = String(elapsedSec % 60).padStart(2, '0');
       const remainMin = m.maxMinutes - elapsedMin;
+      const countNum = m.nthEntry || getMemberEntryCount(m.name, m.platoon) || 1;
 
       let statusClass = '';
       let remainText = `警報まで残り 約${remainMin}分`;
@@ -584,7 +788,10 @@
         <div class="member-card ${statusClass}">
           <div class="card-header">
             <div>
-              <div class="member-name">${escapeHtml(m.name)}</div>
+              <div class="member-name">
+                ${escapeHtml(m.name)}
+                <span class="entry-count-badge">${countNum}回目</span>
+              </div>
               <div class="member-org">${escapeHtml(m.dept)} / ${escapeHtml(m.platoon)}</div>
             </div>
             <div class="timer-display">
@@ -599,11 +806,108 @@
             <span>限界: <b>${m.maxMinutes}分</b></span>
           </div>
           <div class="card-actions">
+            <span class="entry-time-tag">入室時刻: <b>${formatClock(m.entryTime)}</b></span>
             <button class="btn-exit" onclick="manualExit(${idx})">退出記録</button>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function renderHistoryList() {
+    const historyEl = document.getElementById('historyList');
+    const summaryEl = document.getElementById('memberSummaryChips');
+    document.getElementById('historyCount').textContent = entryLogs.length;
+
+    if (entryLogs.length === 0) {
+      summaryEl.innerHTML = '';
+      historyEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:16px 0;font-size:0.85rem;">まだ入退出の記録はありません</div>';
+      return;
+    }
+
+    // 隊員ごとの入室回数集計
+    const countsMap = new Map();
+    entryLogs.forEach(log => {
+      const key = `${log.name}（${log.platoon}）`;
+      countsMap.set(key, (countsMap.get(key) || 0) + 1);
+    });
+
+    summaryEl.innerHTML = Array.from(countsMap.entries()).map(([label, cnt]) => `
+      <div class="summary-chip">${escapeHtml(label)}: <strong>計 ${cnt}回</strong></div>
+    `).join('');
+
+    // 履歴一覧の描画
+    historyEl.innerHTML = entryLogs.map(log => {
+      const isActive = log.exitTime === null;
+      const inStr = formatClock(log.entryTime);
+      const outStr = isActive ? '活動中' : formatClock(log.exitTime);
+      const durStr = isActive ? '' : `（活動 ${formatDuration(log.entryTime, log.exitTime)}）`;
+
+      return `
+        <div class="history-item">
+          <div class="history-top">
+            <span class="history-member">${escapeHtml(log.name)} <small style="color:#93c5fd;">[${log.nthEntry}回目]</small></span>
+            <span class="history-badge ${isActive ? 'active-now' : ''}">${isActive ? '活動中' : '退出済'}</span>
+          </div>
+          <div class="history-meta">${escapeHtml(log.dept)} / ${escapeHtml(log.platoon)}（${log.vol}L / ${log.press}MPa）</div>
+          <div class="history-times">入室: <strong>${inStr}</strong> ／ 退出: <strong>${outStr}</strong> ${durStr}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 報告用テキストのクリップボードコピー
+  function copyReportText() {
+    if (entryLogs.length === 0) {
+      alert('コピーする記録がありません');
+      return;
+    }
+
+    // 時系列順（古い順）に並べて報告文を作成
+    const chronological = [...entryLogs].reverse();
+    const lines = ['【SCBA 入退出記録報告】'];
+
+    // 隊員別回数サマリー
+    const countsMap = new Map();
+    chronological.forEach(log => {
+      const key = `${log.name}（${log.dept}・${log.platoon}）`;
+      countsMap.set(key, (countsMap.get(key) || 0) + 1);
+    });
+    lines.push('■ 隊員別入室回数');
+    countsMap.forEach((cnt, key) => {
+      lines.push(`・${key}：計${cnt}回`);
+    });
+
+    lines.push('');
+    lines.push('■ 入退出詳細');
+    chronological.forEach(log => {
+      const inStr = formatClock(log.entryTime);
+      const outStr = log.exitTime ? formatClock(log.exitTime) : '活動中';
+      const durStr = log.exitTime ? `（${formatDuration(log.entryTime, log.exitTime)}）` : '';
+      lines.push(`・${log.name} [${log.nthEntry}回目] (${log.platoon})：${inStr} 入室 〜 ${outStr} 退出 ${durStr}`);
+    });
+
+    const text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('報告用テキストをクリップボードにコピーしました！');
+      }).catch(() => {
+        prompt('以下をコピーして使用してください：', text);
+      });
+    } else {
+      prompt('以下をコピーして使用してください：', text);
+    }
+  }
+
+  function clearHistory() {
+    if (activeMembers.length > 0) {
+      alert('現在活動中の隊員がいるため履歴をクリアできません。全員退出後に実行してください。');
+      return;
+    }
+    if (confirm('これまでの入退出履歴をすべて削除しますか？')) {
+      entryLogs = [];
+      saveAndRender();
+    }
   }
 
   // NFC書き込み処理（URL + JSONデータの2レコード書き込み）
@@ -617,7 +921,7 @@
     const payload = {
       name: document.getElementById('w_name').value.trim(),
       dept: document.getElementById('w_dept').value.trim(),
-      platoon: document.getElementById('w_platoon').value.trim(),
+      platoon: document.getElementById('w_platoon').value,
       vol: parseFloat(document.getElementById('w_vol').value),
       press: parseFloat(document.getElementById('w_press').value),
       rate: parseFloat(document.getElementById('w_rate').value)
@@ -642,7 +946,7 @@
         ]
       });
 
-      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 書き込み完了！（${payload.name} / ${payload.vol}L / ${payload.rate}L毎分）</span>`;
+      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 書き込み完了！（${payload.name} / ${payload.platoon} / ${payload.vol}L）</span>`;
       playBeep(880, 200);
     } catch (error) {
       status.innerHTML = `<span style="color:#ef4444;">❌ 書き込み失敗: ${error.message}</span>`;
@@ -670,7 +974,7 @@
   function simulateTagTouch() {
     const samples = [
       { name: "日本 太郎", dept: "日本消防署", platoon: "特別高度救助隊", vol: 6.8, press: 23.0, rate: 40 },
-      { name: "鈴木 一郎", dept: "日本消防署", platoon: "第1消防隊", vol: 8.0, press: 23.0, rate: 45 },
+      { name: "鈴木 一郎", dept: "日本消防署", platoon: "消防隊（化学）", vol: 8.0, press: 23.0, rate: 45 },
       { name: "高橋 次郎", dept: "中央消防署", platoon: "高度救助隊", vol: 6.8, press: 22.5, rate: 38 }
     ];
     const pick = samples[Math.floor(Math.random() * samples.length)];
