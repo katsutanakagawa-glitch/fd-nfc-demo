@@ -353,13 +353,13 @@
   <div id="view-writer" class="view-section">
     <div class="form-group">
       <label>隊員名</label>
-      <input type="text" id="w_name" placeholder="例：中川 勝太" value="中川 勝太">
+      <input type="text" id="w_name" placeholder="例：日本 太郎" value="日本 太郎">
     </div>
 
     <div class="form-row">
       <div class="form-group">
         <label>所属</label>
-        <input type="text" id="w_dept" placeholder="例：葵消防署" value="葵消防署">
+        <input type="text" id="w_dept" placeholder="例：日本消防署" value="日本消防署">
       </div>
       <div class="form-group">
         <label>小隊名</label>
@@ -669,9 +669,9 @@
   // PC等での動作確認用シミュレーター
   function simulateTagTouch() {
     const samples = [
-      { name: "中川 勝太", dept: "葵消防署", platoon: "特別高度救助隊", vol: 6.8, press: 23.0, rate: 40 },
-      { name: "佐藤 健一", dept: "葵消防署", platoon: "第1消防隊", vol: 8.0, press: 23.0, rate: 45 },
-      { name: "鈴木 拓海", dept: "駿河消防署", platoon: "高度救助隊", vol: 6.8, press: 22.5, rate: 38 }
+      { name: "日本 太郎", dept: "日本消防署", platoon: "特別高度救助隊", vol: 6.8, press: 23.0, rate: 40 },
+      { name: "鈴木 一郎", dept: "日本消防署", platoon: "第1消防隊", vol: 8.0, press: 23.0, rate: 45 },
+      { name: "高橋 次郎", dept: "中央消防署", platoon: "高度救助隊", vol: 6.8, press: 22.5, rate: 38 }
     ];
     const pick = samples[Math.floor(Math.random() * samples.length)];
     handleMemberToggle(pick);
