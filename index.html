@@ -1,395 +1,683 @@
+HTML のアイコン
+scba_entry_nfc
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>現場進入退出管理 NFCプロトタイプ</title>
+<title>SCBA 入退室管理 & NFCライター</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --primary: #3b82f6;
-    --danger: #ef4444;
-    --warning: #f59e0b;
-    --success: #10b981;
-    --border: #334155;
+    --bg-dark: #121417;
+    --bg-card: #1e2227;
+    --bg-input: #2a2f37;
+    --text-main: #f0f4f8;
+    --text-muted: #9aa5b1;
+    --accent-blue: #3b82f6;
+    --accent-green: #10b981;
+    --accent-amber: #f59e0b;
+    --accent-red: #ef4444;
+    --border-color: #323842;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { background: var(--bg); color: var(--text); padding: 12px; padding-bottom: 80px; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-  h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-  .badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: #334155; color: #38bdf8; }
-  
-  /* Tabs */
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .tab { flex: 1; padding: 12px; text-align: center; background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
-  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-  /* Scan Banner */
-  .scan-box { background: linear-gradient(135deg, #1e3a8a, #1e293b); border: 2px solid var(--primary); border-radius: 12px; padding: 16px; text-align: center; margin-bottom: 16px; }
-  .scan-btn { width: 100%; padding: 16px; font-size: 1.1rem; font-weight: 800; background: var(--primary); color: #fff; border: none; border-radius: 10px; cursor: pointer; box-shadow: 0 4px 12px rgba(59,130,246,0.4); }
-  .scan-btn:active { transform: scale(0.98); }
-  .scan-status { margin-top: 10px; font-size: 0.85rem; color: #93c5fd; min-height: 1.2em; }
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
 
-  /* Summary Bar */
-  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-  .sum-card { background: var(--card); padding: 10px; border-radius: 8px; text-align: center; border: 1px solid var(--border); }
-  .sum-num { font-size: 1.4rem; font-weight: 800; }
-  .sum-label { font-size: 0.72rem; color: var(--muted); }
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    padding-bottom: 80px;
+  }
 
-  /* Member Cards */
-  .member-card { background: var(--card); border-left: 6px solid var(--muted); border-radius: 10px; padding: 14px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
-  .member-card.active-in { border-left-color: var(--success); }
-  .member-card.warn-time { border-left-color: var(--warning); background: #292118; }
-  .member-card.danger-time { border-left-color: var(--danger); background: #2f1519; animation: pulse 1.5s infinite; }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
+  header {
+    background-color: #0d0f12;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
 
-  .m-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
-  .m-name { font-size: 1.15rem; font-weight: 800; }
-  .m-unit { font-size: 0.8rem; color: var(--muted); }
-  .m-status { font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; background: #334155; }
-  .status-in { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #10b981; }
-  .status-out { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+  header h1 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
 
-  .m-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(15,23,42,0.5); padding: 8px; border-radius: 6px; margin-bottom: 10px; font-size: 0.85rem; }
-  .metric-val { font-weight: 700; font-size: 1rem; color: #fff; }
-  .metric-lbl { font-size: 0.68rem; color: var(--muted); }
+  .nfc-badge {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    background: #2a2f37;
+    color: var(--text-muted);
+  }
+  .nfc-badge.active {
+    background: rgba(16, 185, 129, 0.2);
+    color: var(--accent-green);
+    border: 1px solid var(--accent-green);
+  }
 
-  .m-actions { display: flex; gap: 8px; }
-  .btn-act { flex: 1; padding: 12px 8px; border: none; border-radius: 8px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
-  .btn-in { background: var(--success); color: #064e3b; }
-  .btn-out { background: var(--warning); color: #451a03; }
-  .btn-sim { background: #334155; color: #e2e8f0; font-size: 0.78rem; flex: 0.6; }
+  .tabs {
+    display: flex;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+  }
 
-  /* Forms & Logs */
-  .panel { background: var(--card); padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 14px; }
-  .form-group { margin-bottom: 12px; }
-  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-  input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #fff; font-size: 1rem; }
-  .log-item { font-size: 0.8rem; padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
-  .icr-tag { display: inline-block; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444; margin-top: 4px; }
-  .hidden { display: none; }
+  .tab-btn {
+    flex: 1;
+    padding: 14px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+
+  .tab-btn.active {
+    color: var(--text-main);
+    border-bottom-color: var(--accent-blue);
+    background-color: rgba(59, 130, 246, 0.1);
+  }
+
+  .container {
+    padding: 16px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .view-section {
+    display: none;
+  }
+  .view-section.active {
+    display: block;
+  }
+
+  /* NFC Scan Action Box */
+  .scan-box {
+    background: linear-gradient(145deg, #1e2530, #181c22);
+    border: 2px dashed var(--accent-blue);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .scan-btn {
+    background-color: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 16px 24px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    width: 100%;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    transition: transform 0.1s;
+  }
+  .scan-btn:active {
+    transform: scale(0.98);
+  }
+  .scan-btn.scanning {
+    background-color: var(--accent-amber);
+    color: #000;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+  }
+
+  .status-msg {
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    min-height: 1.2em;
+  }
+
+  /* Active Entry List */
+  .section-title {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .member-card {
+    background-color: var(--bg-card);
+    border-left: 5px solid var(--accent-green);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .member-card.warning {
+    border-left-color: var(--accent-amber);
+  }
+  .member-card.danger {
+    border-left-color: var(--accent-red);
+    background-color: rgba(239, 68, 68, 0.1);
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .member-name {
+    font-size: 1.15rem;
+    font-weight: bold;
+  }
+
+  .member-org {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .timer-display {
+    text-align: right;
+  }
+
+  .elapsed-time {
+    font-size: 1.3rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .remain-time {
+    font-size: 0.8rem;
+    color: var(--accent-green);
+    font-weight: bold;
+  }
+  .member-card.warning .remain-time { color: var(--accent-amber); }
+  .member-card.danger .remain-time { color: var(--accent-red); }
+
+  .spec-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    background-color: rgba(0,0,0,0.25);
+    padding: 6px 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    color: #cbd5e1;
+  }
+
+  .card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .btn-exit {
+    background-color: #334155;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* Writer Form */
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 12px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-main);
+    font-size: 1rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .calc-preview {
+    background-color: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 16px 0;
+    font-size: 0.9rem;
+  }
+
+  .btn-write {
+    background-color: var(--accent-green);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 16px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    width: 100%;
+    cursor: pointer;
+  }
+
+  .url-note {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+
+  /* Demo Simulator Button (for PC/iOS testing) */
+  .sim-bar {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+    text-align: center;
+  }
+  .btn-sim {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🚒 進入退出・ICR管理 <span class="badge">Web NFC対応</span></h1>
-  <button onclick="resetDemoData()" style="background:none;border:1px solid #475569;color:#94a3b8;padding:4px 8px;border-radius:6px;font-size:0.75rem;">初期化</button>
+  <h1>SCBA 入退室管理</h1>
+  <span id="nfcSupportBadge" class="nfc-badge">NFC確認中</span>
 </header>
 
 <div class="tabs">
-  <div class="tab active" onclick="switchTab('ops')">現場進入管理</div>
-  <div class="tab" onclick="switchTab('reg')">ICタグ登録</div>
-  <div class="tab" onclick="switchTab('log')">履歴・ICR管理</div>
+  <button class="tab-btn active" onclick="switchTab('entry')">入退室管理</button>
+  <button class="tab-btn" onclick="switchTab('writer')">NFCタグ書き込み</button>
 </div>
 
-<!-- TAB 1: 現場進入管理 -->
-<div id="tab-ops">
-  <div class="scan-box">
-    <button class="scan-btn" id="btnStartScan" onclick="startNfcScan()">📡 NFCスキャン待機開始</button>
-    <div class="scan-status" id="scanStatus">タグをかざすか、下部の「擬似タッチ」でテスト可能</div>
+<div class="container">
+  <!-- TAB 1: 入退室管理 -->
+  <div id="view-entry" class="view-section active">
+    <div class="scan-box">
+      <button id="btnStartScan" class="scan-btn" onclick="startNfcScan()">
+        📡 NFCスキャン待機開始
+      </button>
+      <div id="scanStatus" class="status-msg">
+        タグをスマホ背面にかざすと自動で入室／退出を切り替えます
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>活動中隊員 (<span id="activeCount">0</span>名)</span>
+      <span>警報残圧: 5.5 MPa設定</span>
+    </div>
+
+    <div id="activeList">
+      <!-- 動的にカードが追加されます -->
+    </div>
+
+    <div class="sim-bar">
+      <button class="btn-sim" onclick="simulateTagTouch()">🛠 テスト用：ダミー隊員タグをタッチ</button>
+    </div>
   </div>
 
-  <div class="summary">
-    <div class="sum-card"><div class="sum-num" id="sumIn" style="color:var(--success)">0</div><div class="sum-label">活動中(進入)</div></div>
-    <div class="sum-card"><div class="sum-num" id="sumWarn" style="color:var(--warning)">0</div><div class="sum-label">20分経過注意</div></div>
-    <div class="sum-card"><div class="sum-num" id="sumIcr" style="color:#f87171">0</div><div class="sum-label">要ICR洗浄</div></div>
-  </div>
-
-  <div style="margin-bottom:10px;">
-    <select id="disasterType" style="padding:10px; font-weight:bold;">
-      <option value="建物火災（濃煙・熱気）">災害種別：建物火災（濃煙・熱気）</option>
-      <option value="HAZMAT（危険物・化学災害）">災害種別：HAZMAT（危険物・化学災害）</option>
-      <option value="トンネル・地下街火災">災害種別：トンネル・地下街火災</option>
-      <option value="狭所空間救助（CS）">災害種別：狭所空間救助（CS）</option>
-    </select>
-  </div>
-
-  <div id="memberList"></div>
-</div>
-
-<!-- TAB 2: ICタグ登録 -->
-<div id="tab-reg" class="hidden">
-  <div class="panel">
-    <h2 style="font-size:1rem;margin-bottom:12px;">新規隊員・ICタグ紐付け</h2>
+  <!-- TAB 2: NFC書き込み -->
+  <div id="view-writer" class="view-section">
     <div class="form-group">
-      <label>隊員氏名</label>
-      <input type="text" id="regName" placeholder="例：静岡 太郎">
+      <label>隊員名</label>
+      <input type="text" id="w_name" placeholder="例：中川 勝太" value="中川 勝太">
     </div>
-    <div class="form-group">
-      <label>所属・小隊</label>
-      <input type="text" id="regUnit" placeholder="例：特別高度救助隊 1小隊">
-    </div>
-    <div class="form-group">
-      <label>防火服管理番号（ICR ID）</label>
-      <input type="text" id="regGearId" placeholder="例：GEAR-2026-01">
-    </div>
-    <div class="form-group">
-      <label>標準ボンベ充填圧 (MPa)</label>
-      <input type="number" id="regPressure" value="28.0" step="0.5">
-    </div>
-    <button class="scan-btn" onclick="registerWithNfc()">📲 NFCタグをかざして書込・登録</button>
-    <button class="btn-act btn-sim" style="width:100%;margin-top:8px;padding:12px;" onclick="registerWithoutNfc()">タグなしでリストに追加（テスト用）</button>
-    <div class="scan-status" id="regStatus"></div>
-  </div>
-</div>
 
-<!-- TAB 3: 履歴・ICR管理 -->
-<div id="tab-log" class="hidden">
-  <div class="panel">
-    <h2 style="font-size:1rem;margin-bottom:8px;">進入退出・防火服ICR連携ログ</h2>
-    <p style="font-size:0.75rem;color:var(--muted);margin-bottom:12px;">退出記録と同時に防火服の曝露履歴が蓄積され、ICR（点検・洗浄・補修）フラグが自動付与されます。</p>
-    <div id="logList"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>所属</label>
+        <input type="text" id="w_dept" placeholder="例：葵消防署" value="葵消防署">
+      </div>
+      <div class="form-group">
+        <label>小隊名</label>
+        <input type="text" id="w_platoon" placeholder="例：特別高度救助隊" value="特別高度救助隊">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>使用ボンベ容積 (L)</label>
+        <select id="w_vol" onchange="updateCalcPreview()">
+          <option value="6.8" selected>6.8 L (FRP標準)</option>
+          <option value="8.0">8.0 L (大容量)</option>
+          <option value="8.4">8.4 L (大容量)</option>
+          <option value="4.7">4.7 L (小型・指揮用)</option>
+          <option value="2.0">2.0 L (エスケープ)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>標準ボンベ充填圧 (MPa)</label>
+        <input type="number" id="w_press" step="0.1" value="23.0" oninput="updateCalcPreview()">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>毎分使用ℓ (L/min) ※個人呼吸消費量</label>
+      <input type="number" id="w_rate" step="1" value="40" oninput="updateCalcPreview()">
+    </div>
+
+    <div class="calc-preview" id="calcPreview">
+      <!-- 計算結果プレビュー -->
+    </div>
+
+    <div class="form-group">
+      <label>タッチ起動用アプリURL（自動取得）</label>
+      <input type="text" id="w_url" readonly>
+      <div class="url-note">
+        ※このURLと上記隊員データの両方をNFCタグに書き込みます。HTTPSサーバーに配置すると、Androidでタグにタッチするだけでこの画面が起動します。
+      </div>
+    </div>
+
+    <button class="btn-write" onclick="writeNfcTag()">💾 NFCタグに書き込む</button>
+    <div id="writeStatus" class="status-msg" style="text-align:center;"></div>
   </div>
 </div>
 
 <script>
-const DEFAULT_MEMBERS = [
-  { id: "TAG-001", name: "佐藤 健一", unit: "特別高度救助隊", gearId: "GEAR-01", pressure: 28.5, status: "OUT", enterTime: null, needsIcr: false, exposureCount: 0 },
-  { id: "TAG-002", name: "鈴木 誠", unit: "特別高度救助隊", gearId: "GEAR-02", pressure: 29.0, status: "OUT", enterTime: null, needsIcr: false, exposureCount: 0 },
-  { id: "TAG-003", name: "高橋 翔太", unit: "第1消防隊", gearId: "GEAR-03", pressure: 28.0, status: "OUT", enterTime: null, needsIcr: true, exposureCount: 1 }
-];
+  const ALARM_PRESSURE = 5.5; // 残圧警報作動圧 (MPa)
+  let activeMembers = JSON.parse(localStorage.getItem('scba_active_members') || '[]');
+  let ndefReader = null;
+  let isScanning = false;
 
-let members = JSON.parse(localStorage.getItem('fd_nfc_members')) || DEFAULT_MEMBERS;
-let logs = JSON.parse(localStorage.getItem('fd_nfc_logs')) || [];
+  // 初期化
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('w_url').value = window.location.href.split('?')[0];
+    updateCalcPreview();
+    renderActiveList();
+    checkNfcSupport();
 
-function saveState() {
-  localStorage.setItem('fd_nfc_members', JSON.stringify(members));
-  localStorage.setItem('fd_nfc_logs', JSON.stringify(logs));
-  render();
-}
-
-function resetDemoData() {
-  if(confirm("データを初期状態に戻しますか？")) {
-    members = JSON.parse(JSON.stringify(DEFAULT_MEMBERS));
-    logs = [];
-    saveState();
-  }
-}
-
-function switchTab(tab) {
-  ['ops', 'reg', 'log'].forEach(t => {
-    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    // タイマー更新ループ (1秒ごと)
+    setInterval(renderActiveList, 1000);
   });
-  document.querySelectorAll('.tab').forEach((el, i) => {
-    el.classList.toggle('active', ['ops', 'reg', 'log'][i] === tab);
-  });
-  render();
-}
 
-// Web NFC 読み取り開始
-async function startNfcScan() {
-  const statusEl = document.getElementById('scanStatus');
-  if (!('NDEFReader' in window)) {
-    statusEl.innerHTML = "⚠️ このブラウザはWeb NFC非対応です（Android版Chrome + HTTPS環境が必要です）。下の「擬似タッチ」で動作確認できます。";
-    return;
-  }
-  try {
-    const ndef = new NDEFReader();
-    await ndef.scan();
-    statusEl.textContent = "✅ スキャン待機中... ICタグをスマホ背面にかざしてください";
-    ndef.onreading = ({ serialNumber, message }) => {
-      let tagId = serialNumber;
-      for (const record of message.records) {
-        if (record.recordType === "text") {
-          const decoder = new TextDecoder(record.encoding);
-          tagId = decoder.decode(record.data);
-        }
-      }
-      handleTagTouch(tagId);
-    };
-  } catch (err) {
-    statusEl.textContent = "❌ NFC起動エラー: " + err.message;
-  }
-}
-
-// タグタッチ時の入退出トグル処理
-function handleTagTouch(tagId) {
-  const statusEl = document.getElementById('scanStatus');
-  let m = members.find(x => x.id === tagId);
-  if (!m) {
-    statusEl.innerHTML = `⚠️ 未登録タグ検知 (${tagId})。「ICタグ登録」タブから登録してください。`;
-    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-    return;
-  }
-  toggleMemberStatus(m.id);
-  if (navigator.vibrate) navigator.vibrate(200);
-}
-
-function toggleMemberStatus(memberId) {
-  const m = members.find(x => x.id === memberId);
-  if (!m) return;
-  const now = Date.now();
-  const disaster = document.getElementById('disasterType').value;
-
-  if (m.status === "OUT") {
-    m.status = "IN";
-    m.enterTime = now;
-    logs.unshift({
-      time: new Date(now).toLocaleTimeString('ja-JP'),
-      name: m.name,
-      unit: m.unit,
-      action: "進入 (IN)",
-      detail: `${disaster} / 残圧 ${m.pressure}MPa`,
-      icr: false
-    });
-    document.getElementById('scanStatus').textContent = `🟢 【進入記録】 ${m.name} (${m.unit})`;
-  } else {
-    const durationMin = Math.max(1, Math.round((now - m.enterTime) / 60000));
-    m.status = "OUT";
-    m.enterTime = null;
-    m.needsIcr = true;
-    m.exposureCount += 1;
-    logs.unshift({
-      time: new Date(now).toLocaleTimeString('ja-JP'),
-      name: m.name,
-      unit: m.unit,
-      action: "退出 (OUT)",
-      detail: `${disaster} / 活動 ${durationMin}分`,
-      icr: true,
-      gearId: m.gearId
-    });
-    document.getElementById('scanStatus').textContent = `🟡 【退出記録・要ICR付与】 ${m.name} (活動${durationMin}分)`;
-  }
-  saveState();
-}
-
-// 新規タグ書き込み＆登録
-async function registerWithNfc() {
-  const name = document.getElementById('regName').value.trim();
-  const unit = document.getElementById('regUnit').value.trim();
-  const gearId = document.getElementById('regGearId').value.trim() || "GEAR-NEW";
-  const pressure = parseFloat(document.getElementById('regPressure').value) || 28.0;
-  const statusEl = document.getElementById('regStatus');
-
-  if (!name || !unit) {
-    statusEl.textContent = "⚠️ 氏名と所属を入力してください";
-    return;
-  }
-  if (!('NDEFReader' in window)) {
-    statusEl.textContent = "⚠️ Web NFC非対応環境です。「タグなしでリストに追加」をお使いください。";
-    return;
+  function checkNfcSupport() {
+    const badge = document.getElementById('nfcSupportBadge');
+    if ('NDEFReader' in window) {
+      badge.textContent = 'Web NFC 対応';
+      badge.classList.add('active');
+    } else {
+      badge.textContent = 'NFC非対応環境(Chrome/Android必須)';
+    }
   }
 
-  const newTagId = "TAG-" + Math.floor(100 + Math.random() * 900);
-  try {
-    const ndef = new NDEFReader();
-    statusEl.textContent = "📲 書き込むICタグをスマホ背面にかざしてください...";
-    await ndef.write(newTagId);
-    members.push({ id: newTagId, name, unit, gearId, pressure, status: "OUT", enterTime: null, needsIcr: false, exposureCount: 0 });
-    saveState();
-    statusEl.textContent = `✅ 書き込み完了！ (${newTagId}: ${name})`;
-    document.getElementById('regName').value = "";
-  } catch (err) {
-    statusEl.textContent = "❌ 書き込み失敗: " + err.message;
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+    
+    if (tabName === 'entry') {
+      document.querySelectorAll('.tab-btn')[0].classList.add('active');
+      document.getElementById('view-entry').classList.add('active');
+    } else {
+      document.querySelectorAll('.tab-btn')[1].classList.add('active');
+      document.getElementById('view-writer').classList.add('active');
+    }
   }
-}
 
-function registerWithoutNfc() {
-  const name = document.getElementById('regName').value.trim();
-  const unit = document.getElementById('regUnit').value.trim();
-  const gearId = document.getElementById('regGearId').value.trim() || "GEAR-NEW";
-  const pressure = parseFloat(document.getElementById('regPressure').value) || 28.0;
-  if (!name || !unit) { alert("氏名と所属を入力してください"); return; }
-  const newTagId = "TAG-" + Math.floor(100 + Math.random() * 900);
-  members.push({ id: newTagId, name, unit, gearId, pressure, status: "OUT", enterTime: null, needsIcr: false, exposureCount: 0 });
-  saveState();
-  alert(`登録しました（ID: ${newTagId}）`);
-  switchTab('ops');
-}
-
-function clearIcrFlag(memberId) {
-  const m = members.find(x => x.id === memberId);
-  if (m && confirm(`${m.name} (${m.gearId}) のICR洗浄・点検完了を記録しますか？`)) {
-    m.needsIcr = false;
-    logs.unshift({
-      time: new Date().toLocaleTimeString('ja-JP'),
-      name: m.name,
-      unit: m.unit,
-      action: "ICR完了",
-      detail: `防火服(${m.gearId}) 点検・洗浄完了`,
-      icr: false
-    });
-    saveState();
+  // 有効空気量と活動限界時間（分）の計算
+  function calculateLimits(vol, press, rate) {
+    const usablePress = Math.max(0, press - ALARM_PRESSURE);
+    const usableAirLiters = vol * usablePress * 10; // 1MPa ≒ 10気圧
+    const maxMinutes = rate > 0 ? Math.floor(usableAirLiters / rate) : 0;
+    const safeMinutes = Math.floor(maxMinutes * 0.8); // 安全マージン80%での退出目安
+    return { usableAirLiters: Math.round(usableAirLiters), maxMinutes, safeMinutes };
   }
-}
 
-function render() {
-  const listEl = document.getElementById('memberList');
-  listEl.innerHTML = "";
-  let inCount = 0, warnCount = 0, icrCount = 0;
+  function updateCalcPreview() {
+    const vol = parseFloat(document.getElementById('w_vol').value) || 0;
+    const press = parseFloat(document.getElementById('w_press').value) || 0;
+    const rate = parseFloat(document.getElementById('w_rate').value) || 0;
+    const res = calculateLimits(vol, press, rate);
 
-  members.forEach(m => {
-    if (m.needsIcr) icrCount++;
-    let elapsedText = "--:--";
-    let cardClass = "member-card";
-    if (m.status === "IN" && m.enterTime) {
-      inCount++;
-      cardClass += " active-in";
-      const diffSec = Math.floor((Date.now() - m.enterTime) / 1000);
-      const min = Math.floor(diffSec / 60);
-      const sec = diffSec % 60;
-      elapsedText = `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
-      if (min >= 25) { cardClass += " danger-time"; warnCount++; }
-      else if (min >= 20) { cardClass += " warn-time"; warnCount++; }
+    document.getElementById('calcPreview').innerHTML = `
+      <strong>【算出スペック】</strong><br>
+      有効空気量（警報5.5MPaまで）：<strong>${res.usableAirLiters} L</strong><br>
+      警報作動までの限界時間：<strong>約 ${res.maxMinutes} 分</strong>（退出目安：${res.safeMinutes} 分）
+    `;
+  }
+
+  // NFC読み取り開始
+  async function startNfcScan() {
+    if (!('NDEFReader' in window)) {
+      alert('このブラウザはWeb NFCに対応していません。Android端末のGoogle Chromeで開いてください。');
+      return;
     }
 
-    const div = document.createElement('div');
-    div.className = cardClass;
-    div.innerHTML = `
-      <div class="m-top">
-        <div>
-          <div class="m-name">${m.name}</div>
-          <div class="m-unit">${m.unit} ｜ ID: ${m.id}</div>
+    const btn = document.getElementById('btnStartScan');
+    const status = document.getElementById('scanStatus');
+
+    try {
+      ndefReader = new NDEFReader();
+      await ndefReader.scan();
+      isScanning = true;
+      btn.textContent = '📶 スキャン中... タグをタッチしてください';
+      btn.classList.add('scanning');
+      status.textContent = '待機中：隊員のNFCタグをかざすと入室/退出を自動記録します';
+
+      ndefReader.onreadingerror = () => {
+        status.textContent = '⚠️ 読み取りエラー：もう一度タグをかざしてください';
+      };
+
+      ndefReader.onreading = event => {
+        const decoder = new TextDecoder();
+        let memberData = null;
+
+        for (const record of event.message.records) {
+          if (record.recordType === 'text') {
+            const text = decoder.decode(record.data);
+            try {
+              memberData = JSON.parse(text);
+            } catch (e) {
+              console.warn('JSONパース失敗:', text);
+            }
+          }
+        }
+
+        if (memberData && memberData.name) {
+          handleMemberToggle(memberData);
+        } else {
+          status.textContent = '⚠️ 隊員データが見つかりません。「NFCタグ書き込み」から登録してください。';
+        }
+      };
+    } catch (error) {
+      status.textContent = 'エラー: ' + error.message;
+    }
+  }
+
+  // 入室・退出のトグル処理
+  function handleMemberToggle(data) {
+    const status = document.getElementById('scanStatus');
+    const existingIndex = activeMembers.findIndex(m => m.name === data.name && m.platoon === data.platoon);
+
+    if (existingIndex >= 0) {
+      // すでに活動中なら「退出」処理
+      const removed = activeMembers.splice(existingIndex, 1)[0];
+      saveAndRender();
+      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 【退出完了】 ${removed.name} 隊員</span>`;
+      playBeep(600, 150);
+    } else {
+      // 未入室なら「入室」処理
+      const limits = calculateLimits(data.vol, data.press, data.rate);
+      const newEntry = {
+        ...data,
+        entryTime: Date.now(),
+        maxMinutes: limits.maxMinutes,
+        safeMinutes: limits.safeMinutes
+      };
+      activeMembers.unshift(newEntry);
+      saveAndRender();
+      status.innerHTML = `<span style="color:#3b82f6;font-weight:bold;">🔥 【入室登録】 ${data.name} 隊員（限界 ${limits.maxMinutes}分）</span>`;
+      playBeep(880, 200);
+    }
+  }
+
+  function manualExit(index) {
+    const removed = activeMembers.splice(index, 1)[0];
+    saveAndRender();
+    document.getElementById('scanStatus').textContent = `手動退出: ${removed.name} 隊員`;
+  }
+
+  function saveAndRender() {
+    localStorage.setItem('scba_active_members', JSON.stringify(activeMembers));
+    renderActiveList();
+  }
+
+  function renderActiveList() {
+    const listEl = document.getElementById('activeList');
+    document.getElementById('activeCount').textContent = activeMembers.length;
+
+    if (activeMembers.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px 0;">現在活動中の隊員はいません</div>';
+      return;
+    }
+
+    const now = Date.now();
+    listEl.innerHTML = activeMembers.map((m, idx) => {
+      const elapsedSec = Math.floor((now - m.entryTime) / 1000);
+      const elapsedMin = Math.floor(elapsedSec / 60);
+      const secPart = String(elapsedSec % 60).padStart(2, '0');
+      const remainMin = m.maxMinutes - elapsedMin;
+
+      let statusClass = '';
+      let remainText = `警報まで残り 約${remainMin}分`;
+      if (remainMin <= 0) {
+        statusClass = 'danger';
+        remainText = `⚠️ 警報作動圧超過 (${Math.abs(remainMin)}分超過)`;
+      } else if (elapsedMin >= m.safeMinutes) {
+        statusClass = 'warning';
+        remainText = `⚠️ 退出目安経過（残り 約${remainMin}分）`;
+      }
+
+      return `
+        <div class="member-card ${statusClass}">
+          <div class="card-header">
+            <div>
+              <div class="member-name">${escapeHtml(m.name)}</div>
+              <div class="member-org">${escapeHtml(m.dept)} / ${escapeHtml(m.platoon)}</div>
+            </div>
+            <div class="timer-display">
+              <div class="elapsed-time">${elapsedMin}:${secPart}</div>
+              <div class="remain-time">${remainText}</div>
+            </div>
+          </div>
+          <div class="spec-bar">
+            <span>ボンベ: <b>${m.vol}L</b></span>
+            <span>充填圧: <b>${m.press}MPa</b></span>
+            <span>消費量: <b>${m.rate}L/分</b></span>
+            <span>限界: <b>${m.maxMinutes}分</b></span>
+          </div>
+          <div class="card-actions">
+            <button class="btn-exit" onclick="manualExit(${idx})">退出記録</button>
+          </div>
         </div>
-        <div class="m-status ${m.status === 'IN' ? 'status-in' : 'status-out'}">
-          ${m.status === 'IN' ? '● 進入活動中' : '待機 / 退出済'}
-        </div>
-      </div>
-      <div class="m-metrics">
-        <div><div class="metric-lbl">経過時間</div><div class="metric-val">${elapsedText}</div></div>
-        <div><div class="metric-lbl">進入時残圧</div><div class="metric-val">${m.pressure} MPa</div></div>
-        <div><div class="metric-lbl">防火服(${m.gearId})</div><div class="metric-val" style="color:${m.needsIcr ? '#f87171' : '#34d399'}">${m.needsIcr ? '要ICR洗浄' : '正常'}</div></div>
-      </div>
-      <div class="m-actions">
-        <button class="btn-act ${m.status === 'IN' ? 'btn-out' : 'btn-in'}" onclick="toggleMemberStatus('${m.id}')">
-          ${m.status === 'IN' ? '退出を記録する' : '進入を記録する'}
-        </button>
-        ${m.needsIcr ? `<button class="btn-act btn-sim" onclick="clearIcrFlag('${m.id}')">ICR完了</button>` : ''}
-      </div>
-    `;
-    listEl.appendChild(div);
-  });
+      `;
+    }).join('');
+  }
 
-  document.getElementById('sumIn').textContent = inCount;
-  document.getElementById('sumWarn').textContent = warnCount;
-  document.getElementById('sumIcr').textContent = icrCount;
+  // NFC書き込み処理（URL + JSONデータの2レコード書き込み）
+  async function writeNfcTag() {
+    const status = document.getElementById('writeStatus');
+    if (!('NDEFReader' in window)) {
+      alert('Web NFC非対応ブラウザです。AndroidのChromeを使用してください。');
+      return;
+    }
 
-  const logEl = document.getElementById('logList');
-  logEl.innerHTML = logs.length === 0 ? '<div style="color:var(--muted);font-size:0.85rem;">履歴はまだありません</div>' : '';
-  logs.forEach(l => {
-    const item = document.createElement('div');
-    item.className = 'log-item';
-    item.innerHTML = `
-      <div>
-        <strong>[${l.action}] ${l.name}</strong> (${l.unit})<br>
-        <span style="color:var(--muted)">${l.detail}</span>
-        ${l.icr ? `<br><span class="icr-tag">⚠️ ${l.gearId} 曝露履歴追加 → 要ICR</span>` : ''}
-      </div>
-      <div style="color:var(--muted);white-space:nowrap;">${l.time}</div>
-    `;
-    logEl.appendChild(item);
-  });
-}
+    const payload = {
+      name: document.getElementById('w_name').value.trim(),
+      dept: document.getElementById('w_dept').value.trim(),
+      platoon: document.getElementById('w_platoon').value.trim(),
+      vol: parseFloat(document.getElementById('w_vol').value),
+      press: parseFloat(document.getElementById('w_press').value),
+      rate: parseFloat(document.getElementById('w_rate').value)
+    };
 
-setInterval(() => {
-  if (members.some(m => m.status === "IN")) render();
-}, 1000);
+    if (!payload.name) {
+      alert('隊員名を入力してください');
+      return;
+    }
 
-render();
+    const appUrl = document.getElementById('w_url').value.trim();
+
+    try {
+      status.innerHTML = '<span style="color:#f59e0b;font-weight:bold;">📡 書き込み待機中... NFCタグをスマホ背面に近づけてください</span>';
+      const writer = new NDEFReader();
+      
+      // URIレコード（タッチ起動用）とTextレコード（隊員JSONデータ）を同時書き込み
+      await writer.write({
+        records: [
+          { recordType: "url", data: appUrl },
+          { recordType: "text", data: JSON.stringify(payload) }
+        ]
+      });
+
+      status.innerHTML = `<span style="color:#10b981;font-weight:bold;">✅ 書き込み完了！（${payload.name} / ${payload.vol}L / ${payload.rate}L毎分）</span>`;
+      playBeep(880, 200);
+    } catch (error) {
+      status.innerHTML = `<span style="color:#ef4444;">❌ 書き込み失敗: ${error.message}</span>`;
+    }
+  }
+
+  // 簡易ビープ音（手袋・騒音下でのフィードバック用）
+  function playBeep(freq, duration) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => osc.stop(), duration);
+    } catch (e) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  // PC等での動作確認用シミュレーター
+  function simulateTagTouch() {
+    const samples = [
+      { name: "中川 勝太", dept: "葵消防署", platoon: "特別高度救助隊", vol: 6.8, press: 23.0, rate: 40 },
+      { name: "佐藤 健一", dept: "葵消防署", platoon: "第1消防隊", vol: 8.0, press: 23.0, rate: 45 },
+      { name: "鈴木 拓海", dept: "駿河消防署", platoon: "高度救助隊", vol: 6.8, press: 22.5, rate: 38 }
+    ];
+    const pick = samples[Math.floor(Math.random() * samples.length)];
+    handleMemberToggle(pick);
+  }
 </script>
 </body>
 </html>
